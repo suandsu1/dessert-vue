@@ -132,9 +132,9 @@
     </el-dialog>
 
     <!-- ══ Member Detail Dialog ══════════════════════════════ -->
-    <el-dialog v-model="detailDialog.visible" width="460px" class="mem-dialog" v-if="detailDialog.member">
+    <el-dialog v-model="detailDialog.visible" width="500px" class="mem-dialog" destroy-on-close>
       <template #header>
-        <div class="dlg-header">
+        <div class="dlg-header" v-if="detailDialog.member">
           <div class="dlg-eyebrow">Member Detail</div>
           <div class="dlg-title" style="display:flex;align-items:center;gap:8px;">
             <span>{{ detailDialog.member.name }}</span>
@@ -448,6 +448,10 @@ async function doDelete() {
 
 /* Dialogs */
 .mem-dialog :deep(.el-dialog) { border-radius: 20px !important; }
+.mem-dialog :deep(.el-dialog__body) {
+  overflow: visible;
+  padding: 16px 20px;
+}
 .dlg-header { padding: 4px 0; }
 .dlg-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .1em; color: var(--primary); text-transform: uppercase; }
 .dlg-title   { font-size: 20px; font-weight: 800; color: var(--text); margin-top: 4px; }
@@ -479,12 +483,13 @@ async function doDelete() {
 
 .adj-section { display: flex; flex-direction: column; gap: 8px; }
 .adj-title { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
-.adj-row { display: flex; gap: 8px; align-items: center; }
+.adj-row { display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; }
+.adj-row .form-input { min-width: 120px; }
 
 .hist-section { display: flex; flex-direction: column; gap: 8px; }
 .hist-title { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); border-bottom: 1px solid var(--border-soft); padding-bottom: 6px; }
 .hist-empty { text-align: center; color: var(--text-muted); font-size: 13px; padding: 16px; }
-.hist-list { display: flex; flex-direction: column; gap: 4px; max-height: 200px; overflow-y: auto; }
+.hist-list { display: flex; flex-direction: column; gap: 4px; }
 .hist-row { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--surface-2); border-radius: var(--radius-sm); font-size: 13px; }
 .hist-icon  { font-weight: 900; width: 18px; text-align: center; }
 .hist-desc  { flex: 1; color: var(--text-soft); }

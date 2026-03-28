@@ -170,13 +170,16 @@
             v-for="order in orderStore.orderHistory"
             :key="order.orderNo"
             class="order-card"
+            :class="{ 'order-card--expanded': isExpanded(order.orderNo) }"
           >
             <!-- 卡片標頭 -->
             <template #header>
               <div class="order-header">
                 <span class="order-no">{{ order.orderNo }}</span>
                 <span class="order-customer">👤 {{ order.customerName }}</span>
-                <span class="order-time">🕐 {{ order.createdAt }}</span>              <span v-if="order.pickupDate" class="order-pickup">📅 {{ order.pickupDate }}</span>                <el-select
+                <span class="order-time">🕐 {{ order.createdAt }}</span>
+                <span v-if="order.pickupDate" class="order-pickup">📅 {{ order.pickupDate }}</span>
+                <el-select
                   :model-value="order.status"
                   size="small"
                   style="width: 120px"
@@ -190,21 +193,50 @@
                 <el-tag :type="statusType(order.status)" size="small">
                   {{ statusLabel(order.status) }}
                 </el-tag>
+                <!-- 收合時摘要 -->
+                <span v-if="!isExpanded(order.orderNo)" class="order-summary-inline">
+                  {{ order.items.length }} 品項 ／ NT$ {{ order.total }}
+                </span>
+                <button class="expand-btn" @click="toggleExpand(order.orderNo)">
+                  {{ isExpanded(order.orderNo) ? '▲ 收合' : '▼ 展開詳細' }}
+                </button>
               </div>
             </template>
 
-            <!-- 訂單品項 -->
-            <div class="order-items">
-              <span
-                v-for="item in order.items"
-                :key="item.id"
-                class="order-item-chip"
-              >
-                {{ item.emoji }} {{ item.name }} ×{{ item.qty }}
-              </span>
+            <!-- 可收合的詳細內容 -->
+            <div class="order-body" :class="{ 'order-body--open': isExpanded(order.orderNo) }">
+              <div class="order-body-inner">
+                <!-- 訂單品項 -->
+                <div class="order-section-label">📦 品項明細</div>
+                <div class="order-items">
+                  <span
+                    v-for="item in order.items"
+                    :key="item.id"
+                    class="order-item-chip"
+                  >
+                    {{ item.emoji }} {{ item.name }} ×{{ item.qty }}
+                  </span>
+                </div>
+                <!-- 備註 -->
+                <div v-if="order.note" class="order-note">📝 {{ order.note }}</div>
+                <!-- 取貨日期 -->
+                <div v-if="order.pickupDate" class="order-detail-row">
+                  <span class="order-detail-key">取貨日期</span>
+                  <span class="order-detail-val">📅 {{ order.pickupDate }}</span>
+                </div>
+                <!-- 會員 -->
+                <div v-if="order.memberPhone" class="order-detail-row">
+                  <span class="order-detail-key">會員電話</span>
+                  <span class="order-detail-val">📱 {{ order.memberPhone }}</span>
+                </div>
+                <!-- 折扣資訊 -->
+                <div v-if="order.discountAmt" class="order-detail-row">
+                  <span class="order-detail-key">折扣金額</span>
+                  <span class="order-detail-val order-discount">- NT$ {{ order.discountAmt }}</span>
+                </div>
+                <div class="order-total">合計：<b>NT$ {{ order.total }}</b></div>
+              </div>
             </div>
-            <div v-if="order.note" class="order-note">📝 {{ order.note }}</div>
-            <div class="order-total">合計：<b>NT$ {{ order.total }}</b></div>
           </el-card>
         </div>
       </el-tab-pane>
@@ -281,6 +313,17 @@ const customerName = ref('')
 const note         = ref('')
 const pickupDate   = ref('')
 
+// ── 訂單紀錄展開 ─────────────────────────────────────────────
+const expandedOrders = ref(new Set())
+function toggleExpand(orderNo) {
+  const s = new Set(expandedOrders.value)
+  if (s.has(orderNo)) { s.delete(orderNo) } else { s.add(orderNo) }
+  expandedOrders.value = s
+}
+function isExpanded(orderNo) {
+  return expandedOrders.value.has(orderNo)
+}
+
 function changeQty(row, val) {
   const diff = val - row.qty
   if (diff > 0) {
@@ -321,7 +364,26 @@ function submitOrder() {
   // 使用優惠碼
   if (couponResult.value?.valid) discountStore.applyCoupon(couponCode.value)
 
-  const order = orderStore.submitOrder(customerName.value, note.value, pickupDate.value, finalTotal.value)
+  const totalDiscount = autoDiscount.value.discount
+    + (couponResult.value?.valid ? couponResult.value.discount : 0)
+    + usedPts
+  const order = orderStore.submitOrder(
+    customerName.value,
+    note.value,
+    pickupDate.value,
+    finalTotal.value,
+    {
+      originalTotal:     orderStore.cartTotal,
+      memberPhone:       activeMember.value?.phone ?? '',
+      memberName:        activeMember.value?.name  ?? '',
+      memberTier:        activeMember.value?.tier  ?? '',
+      usedPoints:        usedPts,
+      discountAmt:       totalDiscount,
+      autoDiscountDesc:  autoDiscount.value.applied.map(a => a.label).join('、'),
+      couponCode:        couponResult.value?.valid ? couponCode.value.toUpperCase() : '',
+      couponDiscountAmt: couponResult.value?.valid ? couponResult.value.discount : 0,
+    }
+  )
 
   // 累積點數（以最終金額計算）
   if (activeMember.value) {
@@ -412,7 +474,71 @@ function statusType(s)  { return STATUS_MAP[s]?.type  ?? 'info' }
   font-size: 15px;
   font-weight: 700;
   color: var(--primary);
+  margin-top: 10px;
 }
+
+/* ── Expand / Collapse ── */
+.order-summary-inline {
+  font-size: 12px;
+  color: var(--text-muted);
+  background: var(--surface-2);
+  border: 1px solid var(--border-soft);
+  border-radius: 20px;
+  padding: 2px 12px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+.expand-btn {
+  padding: 4px 14px;
+  border-radius: 20px;
+  border: 1px solid var(--primary);
+  background: transparent;
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all var(--transition);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.expand-btn:hover {
+  background: var(--primary);
+  color: #fff;
+}
+.order-card--expanded {
+  border-left-color: var(--gold) !important;
+}
+.order-body {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.35s ease;
+}
+.order-body--open {
+  max-height: 600px;
+}
+.order-body-inner {
+  padding-top: 4px;
+}
+.order-section-label {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.order-detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  padding: 3px 0;
+  border-bottom: 1px dashed var(--border-soft);
+}
+.order-detail-key { color: var(--text-muted); }
+.order-detail-val { font-weight: 600; color: var(--text); }
+.order-discount   { color: var(--danger); font-weight: 700; }
 
 /* ── Capacity hint ── */
 .pickup-cap-hint {

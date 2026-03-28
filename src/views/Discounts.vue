@@ -406,6 +406,10 @@ function runSim() {
 
 /* Dialog */
 .disc-dialog :deep(.el-dialog) { border-radius: 20px !important; }
+.disc-dialog :deep(.el-dialog__body) {
+  overflow: visible;
+  padding: 16px 20px;
+}
 .dlg-header  { padding: 4px 0; }
 .dlg-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .1em; color: var(--primary); text-transform: uppercase; }
 .dlg-title   { font-size: 20px; font-weight: 800; color: var(--text); margin-top: 4px; }

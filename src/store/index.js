@@ -71,7 +71,7 @@ export const useOrderStore = defineStore('order', () => {
     cartItems.value = cartItems.value.filter(i => i.id !== id)
   }
 
-  function submitOrder(customerName, note, pickupDate, finalTotal) {
+  function submitOrder(customerName, note, pickupDate, finalTotal, extras = {}) {
     const order = {
       orderNo: `D${String(orderSeq++).padStart(4, '0')}`,
       customerName: customerName || '\u533f\u540d',
@@ -79,9 +79,20 @@ export const useOrderStore = defineStore('order', () => {
       pickupDate: pickupDate || '',
       items: cartItems.value.map(i => ({ ...i })),
       total: finalTotal ?? cartTotal.value,
+      originalTotal: extras.originalTotal ?? cartTotal.value,
       totalQty: cartItems.value.reduce((s, i) => s + i.qty, 0),
       status: 'pending',
       createdAt: new Date().toLocaleTimeString('zh-TW'),
+      // \u6703\u54e1\u8cc7\u8a0a
+      memberPhone: extras.memberPhone || '',
+      memberName:  extras.memberName  || '',
+      memberTier:  extras.memberTier  || '',
+      usedPoints:  extras.usedPoints  || 0,
+      // \u6298\u6263\u8cc7\u8a0a
+      discountAmt:       extras.discountAmt       || 0,
+      autoDiscountDesc:  extras.autoDiscountDesc  || '',
+      couponCode:        extras.couponCode        || '',
+      couponDiscountAmt: extras.couponDiscountAmt || 0,
     }
     orderHistory.value.unshift(order)
     cartItems.value = []
