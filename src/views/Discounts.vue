@@ -407,7 +407,6 @@ function runSim() {
 /* Dialog */
 .disc-dialog :deep(.el-dialog) { border-radius: 20px !important; }
 .disc-dialog :deep(.el-dialog__body) {
-  overflow: visible;
   padding: 16px 20px;
 }
 .dlg-header  { padding: 4px 0; }

@@ -209,16 +209,3 @@ body {
   height: 100vh !important;
   z-index: 2000 !important;
 }
-.el-dialog {
-  display: flex;
-  flex-direction: column;
-}
-.el-dialog__body {
-  overflow: visible;
-  flex: 1;
-}
-/* Prevent page stacking context from trapping dialogs */
-.page-enter-active,
-.page-leave-active {
-  isolation: auto;
-}
